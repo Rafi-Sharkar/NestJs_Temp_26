@@ -1,27 +1,4 @@
 services:
-  caddy:
-    profiles: ["prod"]
-    image: caddy
-    container_name: ${PACKAGE_NAME}_caddy
-    restart: always
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      api:
-        condition: service_healthy
-      prisma-studio:
-        condition: service_started
-    healthcheck:
-      test: ["CMD-SHELL", "caddy validate --config /etc/caddy/Caddyfile"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
   api:
     profiles: ["prod"]
     platform: linux/amd64
@@ -38,9 +15,9 @@ services:
       REDIS_PORT: 6379
 
       BASE_URL: http://0.0.0.0:5000
-      PORT: 5000
+      PORT: 5050
     ports:
-      - "5000:5000"
+        - "5050:5000"
     depends_on:
       db:
         condition: service_healthy
@@ -75,7 +52,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: lauracg882_db
     ports:
-      - "5454:5432"
+      - "5464:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -93,7 +70,7 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/lauracg882_db
     ports:
-      - "5560:5555"
+      - "5570:5555"
     volumes:
       - .:/app
       - /app/node_modules
@@ -117,7 +94,7 @@ services:
         "no",
       ]
     ports:
-      - "22386:6379"
+      - "22396:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -154,6 +131,6 @@ volumes:
 
 networks:
   default:
-    name: lauracg882_network
+    name: rserp_network
     labels:
       - "project=${PACKAGE_NAME}"

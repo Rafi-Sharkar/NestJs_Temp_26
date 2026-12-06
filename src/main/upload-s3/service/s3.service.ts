@@ -17,27 +17,38 @@ import { v4 as uuid } from 'uuid';
 @Injectable()
 export class S3Service {
   private s3: S3Client;
-  private AWS_S3_BUCKET_NAME: string;
-  private AWS_REGION: string;
+  private S3_BUCKET: string;
+  private S3_REGION: string;
+  private S3_ENDPOINT?: string;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
   ) {
-    this.AWS_REGION = this.configService.getOrThrow(ENVEnum.AWS_REGION);
-    this.AWS_S3_BUCKET_NAME = this.configService.getOrThrow(
-      ENVEnum.AWS_S3_BUCKET_NAME,
-    );
+    this.S3_REGION = this.configService.getOrThrow(ENVEnum.S3_REGION);
+    this.S3_BUCKET = this.configService.getOrThrow(ENVEnum.S3_BUCKET);
+    this.S3_ENDPOINT = this.configService
+      .get<string>(ENVEnum.S3_ENDPOINT)
+      ?.replace(/\/+$/, '');
 
     this.s3 = new S3Client({
-      region: this.AWS_REGION,
+      region: this.S3_REGION,
+      ...(this.S3_ENDPOINT && {
+        endpoint: this.S3_ENDPOINT,
+        forcePathStyle: true,
+      }),
       credentials: {
-        accessKeyId: this.configService.getOrThrow(ENVEnum.AWS_ACCESS_KEY_ID),
-        secretAccessKey: this.configService.getOrThrow(
-          ENVEnum.AWS_SECRET_ACCESS_KEY,
-        ),
+        accessKeyId: this.configService.getOrThrow(ENVEnum.S3_ACCESS_KEY),
+        secretAccessKey: this.configService.getOrThrow(ENVEnum.S3_SECRET_KEY),
       },
     });
+  }
+
+  private buildFileUrl(key: string): string {
+    if (this.S3_ENDPOINT) {
+      return `${this.S3_ENDPOINT}/${this.S3_BUCKET}/${key}`;
+    }
+    return `https://${this.S3_BUCKET}.s3.${this.S3_REGION}.amazonaws.com/${key}`;
   }
 
   private async uploadBuffer(
@@ -47,20 +58,20 @@ export class S3Service {
   ): Promise<string> {
     await this.s3.send(
       new PutObjectCommand({
-        Bucket: this.AWS_S3_BUCKET_NAME,
+        Bucket: this.S3_BUCKET,
         Key: key,
         Body: buffer,
         ContentType: mimeType,
       }),
     );
 
-    return `https://${this.AWS_S3_BUCKET_NAME}.s3.${this.AWS_REGION}.amazonaws.com/${key}`;
+    return this.buildFileUrl(key);
   }
 
   private async deleteObject(key: string) {
     await this.s3.send(
       new DeleteObjectCommand({
-        Bucket: this.AWS_S3_BUCKET_NAME,
+        Bucket: this.S3_BUCKET,
         Key: key,
       }),
     );
@@ -126,7 +137,7 @@ export class S3Service {
 
     // Upload to S3
     const command = new PutObjectCommand({
-      Bucket: this.AWS_S3_BUCKET_NAME,
+      Bucket: this.S3_BUCKET,
       Key: s3Key,
       Body: fileBuffer,
       ContentType: mimeType,
@@ -135,7 +146,7 @@ export class S3Service {
     await this.s3.send(command);
 
     // Construct file URL
-    const fileUrl = `https://${this.AWS_S3_BUCKET_NAME}.s3.${this.AWS_REGION}.amazonaws.com/${s3Key}`;
+    const fileUrl = this.buildFileUrl(s3Key);
 
     // Save record in DB
     const fileRecord = await this.prisma.client.fileInstance.create({
