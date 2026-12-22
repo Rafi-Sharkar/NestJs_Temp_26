@@ -4,14 +4,12 @@ import Stripe from 'stripe';
 
 import { MailModule } from './mail/mail.module';
 import { PrismaModule } from './prisma/prisma.module';
-import { RateLimitModule } from './rate-limit/rate-limit.module';
-import { SeedModule } from './seed/seed.module';
 import { UtilsModule } from './utils/utils.module';
 import { RedisModule } from './redis/redis.module';
 
 @Global()
 @Module({
-  imports: [PrismaModule, MailModule, SeedModule, UtilsModule, RateLimitModule, RedisModule],
+  imports: [PrismaModule, MailModule, UtilsModule, RedisModule],
   providers: [
     {
       provide: 'STRIPE_CLIENT',

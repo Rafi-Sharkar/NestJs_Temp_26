@@ -1,0 +1,107 @@
+enum AbuseReportReason {
+  HARASSMENT
+  SPAM
+  SEXUAL_CONTENT
+  THREATS
+  UNDERAGE_SAFETY
+  OTHER
+}
+
+enum AbuseReportStatus {
+  OPEN
+  REVIEWING
+  ACTIONED
+  DISMISSED
+}
+
+enum ModerationActionType {
+  WARN
+  TEMP_BAN
+  PERMANENT_BAN
+  UNBAN
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  OPERATIONS_ADMIN
+  MODERATOR
+  SUPPORT
+}
+
+model AdminUser {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(MODERATOR)
+  mfaEnabled   Boolean   @default(false)
+  mfaSecretEnc String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  moderationActions ModerationAction[]
+  auditLogs         AdminAuditLog[]
+  reviewedReports   AbuseReport[]      @relation("ReviewedByAdmin")
+
+  @@index([role, isActive])
+  @@map("admin_users")
+}
+
+model AbuseReport {
+  id                String            @id @default(uuid())
+  reporterSessionId String?
+  reportedSessionId String?
+  roomId            String?
+  reviewedByAdminId String?
+  reason            AbuseReportReason
+  description       String?           @db.VarChar(1000)
+  status            AbuseReportStatus @default(OPEN)
+  createdAt         DateTime          @default(now())
+  reviewedAt        DateTime?
+
+  reporterSession GuestSession? @relation("ReporterSession", fields: [reporterSessionId], references: [id], onDelete: SetNull)
+  reportedSession GuestSession? @relation("ReportedSession", fields: [reportedSessionId], references: [id], onDelete: SetNull)
+  room            ChatRoom?     @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  reviewedByAdmin AdminUser?    @relation("ReviewedByAdmin", fields: [reviewedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([reportedSessionId])
+  @@index([roomId])
+  @@map("abuse_reports")
+}
+
+model ModerationAction {
+  id              String               @id @default(uuid())
+  targetSessionId String?
+  adminId         String
+  action          ModerationActionType
+  reason          String               @db.VarChar(500)
+  expiresAt       DateTime?
+  createdAt       DateTime             @default(now())
+
+  targetSession GuestSession? @relation(fields: [targetSessionId], references: [id], onDelete: SetNull)
+  admin         AdminUser     @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([targetSessionId, createdAt])
+  @@index([adminId, createdAt])
+  @@index([expiresAt])
+  @@map("moderation_actions")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("admin_audit_logs")
+}

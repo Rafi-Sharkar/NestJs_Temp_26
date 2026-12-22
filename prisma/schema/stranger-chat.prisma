@@ -1,0 +1,55 @@
+enum ChatRoomStatus {
+  ACTIVE
+  ENDED
+  EXPIRED
+}
+
+enum ChatRoomEndReason {
+  PEER_LEFT
+  NEXT
+  TIMEOUT
+  DISCONNECT
+  BLOCKED
+  REPORTED
+  SYSTEM
+}
+
+enum ChatParticipantRole {
+  INITIATOR
+  PEER
+}
+
+// Ephemeral chat messages are NEVER stored in PostgreSQL; only room lifecycle metadata lives here.
+model ChatRoom {
+  id        String             @id @default(uuid())
+  status    ChatRoomStatus     @default(ACTIVE)
+  endReason ChatRoomEndReason?
+  language  String?            @db.VarChar(16)
+  createdAt DateTime           @default(now())
+  endedAt   DateTime?
+  expiresAt DateTime
+
+  participants ChatParticipant[]
+  reports      AbuseReport[]
+
+  @@index([status, expiresAt])
+  @@index([createdAt])
+  @@map("chat_rooms")
+}
+
+model ChatParticipant {
+  id        String              @id @default(uuid())
+  roomId    String
+  sessionId String
+  role      ChatParticipantRole
+  joinedAt  DateTime            @default(now())
+  leftAt    DateTime?
+
+  room    ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  session GuestSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, sessionId])
+  @@index([sessionId, leftAt])
+  @@index([roomId])
+  @@map("chat_participants")
+}
