@@ -13,9 +13,11 @@ import { APP_GUARD } from '@nestjs/core';
 import { join } from 'path';
 import { AppController } from './app.controller';
 import { ENVEnum } from './common/enum/env.enum';
+import { JwtStrategy } from './core/jwt/jwt.strategy';
 import { LoggerMiddleware } from './core/middleware/logger.middleware';
 import { LibModule } from './lib/lib.module';
 import { MainModule } from './main/main.module';
+import { NotificationsModule } from './main/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -89,16 +91,19 @@ import { MainModule } from './main/main.module';
     LibModule,
 
     MainModule,
+
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [
+    JwtStrategy,
     // Global rate limiting guard
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
   ],
-  exports: [],
+  exports: [JwtStrategy],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -1,6 +1,27 @@
-name: strangers-server
-
 services:
+  caddy:
+    profiles: ["prod"]
+    image: caddy
+    container_name: ${PACKAGE_NAME}_caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      prisma-studio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "caddy validate --config /etc/caddy/Caddyfile"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   api:
     profiles: ["prod"]
     platform: linux/amd64
@@ -16,10 +37,10 @@ services:
       REDIS_HOST: redis-master
       REDIS_PORT: 6379
 
-      BASE_URL: http://0.0.0.0:5020
-      PORT: 5020
+      BASE_URL: http://0.0.0.0:5000
+      PORT: 5000
     ports:
-      - "5020:5000"
+      - "5000:5000"
     depends_on:
       db:
         condition: service_healthy
@@ -54,7 +75,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: lauracg882_db
     ports:
-      - "5471:5432"
+      - "5454:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -133,6 +154,6 @@ volumes:
 
 networks:
   default:
-    name: strangers_network
+    name: lauracg882_network
     labels:
       - "project=${PACKAGE_NAME}"

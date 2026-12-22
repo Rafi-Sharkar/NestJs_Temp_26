@@ -8,7 +8,7 @@ export class AppController {
   @ApiOperation({ summary: 'Root endpoint' })
   root() {
     return {
-      message: 'Welcome to the Strangers API 🚀',
+      message: 'Welcome to the ChristMcKinnon API 🚀',
       docs: 'docs',
     };
   }

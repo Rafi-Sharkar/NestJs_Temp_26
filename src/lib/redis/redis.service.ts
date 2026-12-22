@@ -1,10 +1,10 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
 import { ENVEnum } from '@/common/enum/env.enum';
 
 @Injectable()
-export class RedisService implements OnModuleDestroy {
+export class RedisService {
   private client: Redis;
 
   constructor(private configService: ConfigService) {
@@ -136,18 +136,9 @@ export class RedisService implements OnModuleDestroy {
   }
 
   /**
-   * Close Redis connection on NestJS shutdown
-   */
-  async onModuleDestroy(): Promise<void> {
-    await this.close();
-  }
-
-  /**
    * Close Redis connection
    */
   async close(): Promise<void> {
-    if (this.client.status !== 'end') {
-      await this.client.quit();
-    }
+    await this.client.quit();
   }
 }
